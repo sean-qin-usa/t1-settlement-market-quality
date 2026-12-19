@@ -1,48 +1,32 @@
-# Does Compressing the Settlement Cycle Improve Market Quality?
+# Did faster settlement change trading costs?
 
-**Evidence from the 2024 US move to T+1 settlement.**
+On May 28, 2024, the U.S. cut the time it takes to settle a stock trade from two business days to one. For a company like Unilever, the U.S. listing moved to T+1 while the London listing stayed on T+2. I used that split to compare trading in the same company on either side of the change.
 
-Final project for **ECON 381-2 (Econometrics)** at **Northwestern University** — Sean Qin, June 2026.
+[Read the paper](paper/main.tex) · [View the event study](paper/eventstudy_REAL.png) · [Download the panel](data/t1_panel_full.csv)
 
-## Summary
+## What changed across 19 pairs of listings?
 
-On 28 May 2024 the US shortened the standard equity settlement cycle from T+2 to T+1 while European markets stayed on T+2. This paper estimates the effect on market quality with a within-firm difference-in-differences design: for 19 cross-listed firms (38 listings, 7,184 listing-days), the US-listed line is treated while the same firm's home-market line serves as the control.
+I found no clear change in spreads. The difference-in-differences estimate was 0.010 log points, with a 95% confidence interval from −0.56 to 0.58. That leaves room for substantial changes in either direction. I estimated spreads from daily highs and lows because the data lack bid and ask quotes.
 
-Headline findings:
+Volatility looked more convincing at first. The estimate of −0.198 implies a decline of about 18%. But the two markets were already diverging before the reform, and the estimate changed sign with a different control group. I wouldn't attribute the decline to faster settlement.
 
-- **Transaction costs:** a bounded null. The spread coefficient is 0.010 (SE 0.289) — no evidence of an effect, though the confidence interval is too wide to call it a tight zero. The null survives weekly aggregation and reappears in an independent non-cross-listed US-vs-EU sample.
-- **Volatility:** a large negative coefficient (−0.198) that fails a pre-period placebo and flips sign under an alternative control group — read as a differential trend, not a causal effect of T+1.
-- **Methodological lessons:** an initial 8-pair sample produced a spurious "significant" spread effect (−1.05), an instance of the few-cluster inference problem; placebo and alternative-control tests are what separate causal estimates from trends.
+The sample mattered, too. With the first eight pairs, I got a statistically significant spread estimate of −1.05. It disappeared when I expanded the sample to 19 firms. Each firm counts as one cluster, even though the panel contains 7,184 listing-days.
 
-## Repository layout
+![Weekly estimates for log spreads around the settlement change](paper/eventstudy_REAL.png)
 
-```
-paper/   main.tex + figures (compiles with pdflatex; also lives on Overleaf)
-code/    data pull, analysis, and demo scripts
-data/    raw and constructed panels (daily OHLCV from Yahoo Finance, Jan–Sep 2024)
-```
+## Reproduce the main estimates
 
-### Code
-
-| File | What it does |
-|---|---|
-| `code/ECON381_T1_data_pull.py` | Pulls daily OHLCV via `yfinance` for the cross-listed pairs and builds the listing-day panel |
-| `code/ECON381_T1_run.py` | Python estimation on `data/t1_panel_full.csv` — reproduces the Stata two-way FE DiD with firm-clustered SEs and generates the event-study figure |
-| `code/ECON381_T1_analysis.do` | Stata pipeline (course-scope commands: `xtreg, fe vce(cluster)`, event-study dummies, placebo) |
-| `code/ECON381_T1_sim_demo.py` | Pipeline dry-run on simulated data (format check — numbers are not real findings) |
-| `code/ECON381_T1_selfcontained_DEMO.do` | Self-contained Stata demo on simulated data |
-
-### Data
-
-- `data/t1_raw.csv` — raw daily OHLCV by firm/ticker/date
-- `data/t1_panel_full.csv` — full listing-day panel used in estimation
-
-## Reproducing
+From the repository root, run the [Python analysis](code/ECON381_T1_run.py) inside the data directory. It reads the included panel and writes `descriptive_stats.csv` and `eventstudy_REAL.png` there.
 
 ```bash
-pip install yfinance pandas numpy matplotlib
-python code/ECON381_T1_data_pull.py   # rebuild the panel (or use data/ as-is)
-python code/ECON381_T1_run.py         # main estimates + event-study figure
+python -m pip install numpy "pandas>=2.2,<3" matplotlib
+cd data
+python ../code/ECON381_T1_run.py
 ```
 
-Analysis was prepared with the help of Claude (Anthropic).
+The output should show 19 firms, 38 listings and 7,146 usable observations for log spreads. The console heading still says eight clusters from the pilot sample. The estimator groups by firm in the loaded data.
+
+For the [Stata analysis](code/ECON381_T1_analysis.do), the [Yahoo Finance downloader](code/ECON381_T1_data_pull.py) uses `yfinance` and writes a separate `t1_panel.csv`. The [Python](code/ECON381_T1_sim_demo.py) and [Stata](code/ECON381_T1_selfcontained_DEMO.do) demos use simulated observations.
+
+Sean Qin · ECON 381-2, Northwestern University · June 2026  
+I used Claude (Anthropic) to help prepare the analysis.
